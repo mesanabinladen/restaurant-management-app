@@ -23,8 +23,7 @@ def chairs_assignement():
             str: Message indicating if a reservation cannot be satisfied
                  without splitting the group.
     """
-    global tables, reservations
-
+    
     reservations.sort(reverse=True, key=lambda x: x.number_of_people)
     
     # Assign tables to reservations
@@ -38,21 +37,20 @@ def chairs_assignement():
                 assigned = True
                 break
         if not assigned:
-            print(f"Non è possibile soddisfare la Reservation {res['nome']} senza spezzare il gruppo. \
+            print(f"Non è possibile soddisfare la prenotazione {res['nome']} senza spezzare il gruppo. \
                   NB questa funzione è da rivedere. Se si entra qui, bisognerà ricorsivamente riorganizzare i tables")
     
 def add_reservation(new_reservation):
     """
-    Aggiunge un nuovo gruppo di persone alle reservations esistenti, cercando di trovare un table disponibile
-    o il table che richiede il minor numero di spostamenti di sedie.
+    Adds a new group of people to the existing reservations, trying to find an available table
+    or the table that requires the least number of chair movements.
     Args:
-        tables (list): Lista di dizionari che rappresentano i tables disponibili, ciascuno con chiavi 'id' e 'chairs'.
-        reservations (list): Lista di dizionari che rappresentano le reservations esistenti, ciascuno con chiavi 'id' e 'numero_persone'.
-        nuovo_gruppo (dict): Dizionario che rappresenta il nuovo gruppo da aggiungere, con chiavi 'id' e 'numero_persone'.
+        tables (list): List of dictionaries representing the available tables, each with keys 'id' and 'chairs'.
+        reservations (list): List of dictionaries representing the existing reservations, each with keys 'id' and 'number_of_people'.
+        new_group (dict): Dictionary representing the new group to be added, with keys 'id' and 'number_of_people'.
     Returns:
-        list: La lista aggiornata delle reservations con il nuovo gruppo aggiunto.
+        list: The updated list of reservations with the new group added.
     """
-    global tables, reservations
 
     for table in tables:
         if table['chairs'] - table['occupied'] >= new_reservation.number_of_people:
@@ -76,13 +74,11 @@ def add_reservation(new_reservation):
     
 def display_tables():
     """
-    Visualizza una mappa dei tables e delle reservations in una finestra Tkinter.
+    Displays a map of tables and reservations in a Tkinter window.
 
     Args:
-        tables (list): Lista di dizionari contenenti le informazioni sui tables.
+        tables (list): List of dictionaries containing information about the tables.
     """
-
-    global tables, reservations, canvas, colors
 
     for table in tables:
         x, y, w, h = table['x'], table['y'], table['width'], table['height']
@@ -98,8 +94,6 @@ def display_tables():
             for _ in range(res.number_of_people):
                 x, y, w, h = table['x'], table['y'], table['width'], table['height'] 
                 
-                chair_size = 20 # Dimensione di una sedia visualizzata
-
                 if vertical_table:
                     people_per_row = w // chair_size
                     offset_x = (chair % people_per_row) * chair_size 
@@ -124,8 +118,11 @@ colors = [
     "indigo", "violet", "gold", "silver", "teal", "navy", "coral", "salmon", "khaki", "plum", "brown"
 ] # l'ultimo è il colore dei tavoli vuoti
 
+chair_size = 20 # Dimensione di una sedia visualizzata. da sostituire con "unità minima del quadrato" e cambiare il json di configurazione
+
+
 root = tk.Tk()
-root.title("Mappa dei tavoli e delle prenotazioni")
+root.title("Santuario di Conche - Mappa dei tavoli e delle prenotazioni")
 
 canvas = tk.Canvas(root, width=1024, height=768)
 canvas.pack()
@@ -151,10 +148,10 @@ if __name__ == "__main__":
         reservations.append(Reservation("topolino", 3))
 
         chairs_assignement()
-
-        print("Assegnazioni dopo aggiunta nuovo gruppo:", reservations)
-
         display_tables()
+
+        # print("Assegnazioni dopo aggiunta nuovo gruppo:", reservations)
+
         
         # new_reservation = Reservation('topolino', 10)
         # add_reservation(new_reservation)
