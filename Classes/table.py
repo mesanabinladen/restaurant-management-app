@@ -8,6 +8,7 @@ class Table:
         self.y = y
         self.width = width
         self.height = height
+        self.available = True
 
     @property
     def free_chairs(self):
