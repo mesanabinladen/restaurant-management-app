@@ -5,6 +5,24 @@ from tkinter import simpledialog
 from Classes.reservation import Reservation
 from Classes.table import Table
 
+def focus_and_center_dialog(dialog):
+    # Imposta la finestra di dialogo in modo che blocchi le interazioni con il resto dell'interfaccia
+    dialog.grab_set()
+    dialog.focus_set()
+    dialog.transient(root)
+    
+    # Posiziona la finestra di dialogo al centro della finestra principale
+    root.update_idletasks()
+    dialog_width = dialog.winfo_width()
+    dialog_height = dialog.winfo_height()
+    root_width = root.winfo_width()
+    root_height = root.winfo_height()
+    root_x = root.winfo_x()
+    root_y = root.winfo_y()
+    dialog_x = root_x + (root_width // 2) - (dialog_width // 2)
+    dialog_y = root_y + (root_height // 2) - (dialog_height // 2)
+    dialog.geometry(f"+{dialog_x}+{dialog_y}")
+
 def chairs_assignement():
     """
     Assign seats to tables based on reservations.
@@ -49,7 +67,7 @@ def add_reservation(new_reservation):
         list: The updated list of reservations with the new group added.
     """
     seated = False
-    for table in tables:
+    for table in [t for t in tables if t.available]:
         if table.free_chairs >= new_reservation.number_of_people:
             new_reservation.add_to_table(table)
             seated = True 
@@ -59,8 +77,8 @@ def add_reservation(new_reservation):
         min_movements = float('inf')
         table_selected = None
         
-        for table in tables:
-            needed_chairs = new_reservation.number_of_people - table.free_chairs
+        for table in [t for t in tables if t.available]:
+            needed_chairs = table.chairs - new_reservation.number_of_people
             if needed_chairs > 0 and needed_chairs < min_movements:
                 min_movements = needed_chairs
                 table_selected = table
@@ -73,7 +91,36 @@ def add_reservation(new_reservation):
         reservations.append(new_reservation) 
         draw_tables()
     else:
-        print(f"Non è possibile soddisfare la prenotazione {new_reservation.name} senza spezzare il gruppo.")
+        tk.messagebox.showerror("Errore", f"Non è possibile soddisfare la prenotazione {new_reservation.name} senza spezzare il gruppo.")
+
+def modify_table_availability(table):
+    dialog = tk.Toplevel(root)
+    dialog.title("Rimuovi tavolo" if table.available else "Riaggiungi tavolo")
+
+    tk.Label(dialog, text=f"Sei sicuro di voler {'rimuovere' if table.available else 'riaggiungere'} il tavolo {table.id}?", font=large_font).grid(row=0, column=0, columnspan=2)
+
+    def ok():
+        table.available = not table.available 
+        draw_tables()
+        dialog.destroy()
+    def no():
+        dialog.destroy()
+
+    tk.Button(dialog, text="No", command=no, font=large_font).grid(row=2, column=0, columnspan=2)
+    tk.Button(dialog, text="Ok", command=ok, font=large_font).grid(row=2, column=1, columnspan=2)
+    
+    focus_and_center_dialog(dialog)
+
+# Funzione per gestire il clic sul canvas
+def on_canvas_click(event):
+    for table in tables:
+        x, y, w, h = table.x, table.y, table.width, table.height
+        if x <= event.x <= x + w and y <= event.y <= y + h:
+            if table.occupied == 0:
+                modify_table_availability(table)    
+            else:
+                tk.messagebox.showerror("Errore", "Il tavolo non può essere rimosso perché è occupato.")
+            break
 
 def draw_tables():
     """
@@ -86,11 +133,8 @@ def draw_tables():
     update_hmi()
 
     for table in tables:
-        x, y, w, h = table.x, table.y, table.width, table.height
-        vertical_table = h > w
-
-        canvas.create_rectangle(x, y, x + w, y + h, fill=colors[-1])
-        canvas.create_text(x, y, text=f"Tavolo {table.id}\nLiberi {table.free_chairs}", fill="black", anchor= "sw")
+        
+        table.draw(canvas)
 									  
         matching_reservations = [res for res in reservations if res.table_id == table.id]
 							
@@ -98,24 +142,24 @@ def draw_tables():
         for res in matching_reservations:
             for _ in range(res.number_of_people):
                 
-                if vertical_table:
-                    people_per_row = w // element_size
+                if table.vertical:
+                    people_per_row = table.width // element_size
                     offset_x = (chair % people_per_row) * element_size 
                     offset_y = (element_size / 2) + (chair // people_per_row) * element_size * 2
                 
                 else:
-                    people_per_row = h // element_size
+                    people_per_row = table.height // element_size
                     offset_x = (element_size / 2) + (chair // people_per_row) * element_size * 2
                     offset_y = (chair % people_per_row) * element_size
 
-                canvas.create_rectangle(x + offset_x, y + offset_y, x + offset_x + element_size, y + offset_y + element_size, fill=colors[reservations.index(res)])
+                canvas.create_rectangle(table.x + offset_x, table.y + offset_y, table.x + offset_x + element_size, table.y + offset_y + element_size, fill=colors[reservations.index(res)])
                 chair += 1  
 
 def remove_reservation_dialog():
     dialog = tk.Toplevel(root)
     dialog.title("Rimuovi Prenotazione")
 
-    tk.Label(dialog, text="Seleziona Prenotazione:").grid(row=0, column=0)
+    tk.Label(dialog, text="Seleziona Prenotazione:", font=large_font).grid(row=0, column=0)
 
     # Ottieni i nomi delle prenotazioni attuali
     reservation_names = [f"{res.name} - {res.number_of_people}" for res in reservations]
@@ -124,6 +168,10 @@ def remove_reservation_dialog():
 
     # Crea il menu a tendina
     name_menu = tk.OptionMenu(dialog, selected_name, *reservation_names)
+    name_menu.config(font=large_font)
+    # Cambia il font del menu a tendina associato
+    menu = name_menu.nametowidget(name_menu.menuname)
+    menu.config(font=large_font)
     name_menu.grid(row=0, column=1)
 
     def submit():
@@ -137,19 +185,20 @@ def remove_reservation_dialog():
         else:
             tk.messagebox.showerror("Errore", "Seleziona una prenotazione valida.")
 
-    tk.Button(dialog, text="Rimuovi", command=submit).grid(row=1, column=0, columnspan=2)
+    tk.Button(dialog, text="Rimuovi", command=submit, font=large_font).grid(row=1, column=0, columnspan=2)
+    focus_and_center_dialog(dialog)
 
 
 def add_reservation_dialog():
     dialog = tk.Toplevel(root)
     dialog.title("Aggiungi Prenotazione")
 
-    tk.Label(dialog, text="Nome:").grid(row=0, column=0)
-    name_entry = tk.Entry(dialog)
+    tk.Label(dialog, text="Nome:", font=large_font).grid(row=0, column=0)
+    name_entry = tk.Entry(dialog, font=large_font)
     name_entry.grid(row=0, column=1)
 
-    tk.Label(dialog, text="Numero di persone:").grid(row=1, column=0)
-    people_entry = tk.Entry(dialog)
+    tk.Label(dialog, text="Numero di persone:", font=large_font).grid(row=1, column=0)
+    people_entry = tk.Entry(dialog, font=large_font)
     people_entry.grid(row=1, column=1)
 
     def submit():
@@ -159,15 +208,14 @@ def add_reservation_dialog():
             if name and number_of_people > 0:
                 add_reservation(Reservation(name, number_of_people))
                 dialog.destroy()
-
-
             else:
                 tk.messagebox.showerror("Errore", "Inserisci un nome valido e un numero di persone maggiore di 0.")
         except ValueError:
             tk.messagebox.showerror("Errore", "Inserisci un numero valido di persone.")
 
-    tk.Button(dialog, text="Aggiungi", command=submit).grid(row=2, column=0, columnspan=2)
-										 
+    tk.Button(dialog, text="Aggiungi", command=submit, font=large_font).grid(row=2, column=0, columnspan=2)
+    focus_and_center_dialog(dialog)
+								 
 # Funzione per aggiornare lo stato del pulsante di rimozione
 def update_hmi():
     if reservations:
@@ -224,6 +272,9 @@ element_size = 20
 vertical_elements = 40
 horizontal_elements = 50
 
+# Definisci un font più grande
+large_font = ("Helvetica", 24)
+
 # Creazione della finestra Tkinter
 root = tk.Tk()
 root.title("Santuario di Conche - Mappa dei tavoli e delle prenotazioni")
@@ -233,11 +284,11 @@ button_frame = tk.Frame(root)
 button_frame.pack(side=tk.TOP, fill=tk.X)
 
 # Aggiungi il pulsante per aprire la finestra di dialogo
-add_reservation_button = tk.Button(button_frame, text="Aggiungi Prenotazione", command=add_reservation_dialog, width=10, height=2, wraplength=70)
+add_reservation_button = tk.Button(button_frame, text="Aggiungi Prenotazione", command=add_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
 add_reservation_button.pack(side=tk.LEFT)
 
 # Aggiungi il pulsante per aprire la finestra di dialogo
-delete_reservation_button = tk.Button(button_frame, text="Rimuovi Prenotazione", command=remove_reservation_dialog, width=10, height=2, wraplength=70)
+delete_reservation_button = tk.Button(button_frame, text="Rimuovi Prenotazione", command=remove_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
 delete_reservation_button.pack(side=tk.LEFT)
 
 # Creazione del frame per la lista delle prenotazioni
@@ -247,6 +298,7 @@ reservation_frame.pack(side=tk.LEFT, fill=tk.Y)
 # Creazione del canvas
 canvas = tk.Canvas(root, width=horizontal_elements * element_size, height=vertical_elements * element_size)
 canvas.pack()
+canvas.bind("<Button-1>", on_canvas_click)
 
 if __name__ == "__main__":
 
