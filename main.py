@@ -1,9 +1,42 @@
 import json
 import os
 import tkinter as tk
-from tkinter import simpledialog
+from datetime import datetime
 from Classes.reservation import Reservation
 from Classes.table import Table
+
+# Funzione per salvare lo stato delle prenotazioni in un file JSON
+def save_reservations():
+    if not os.path.exists('history'):
+        os.makedirs('history')
+    
+    today = datetime.today().strftime('%Y-%m-%d')
+    filename = f'history/reservations_{today}.json'
+    
+    total_first_courses = sum(res.first_courses for res in reservations)
+    total_second_courses = sum(res.second_courses for res in reservations)
+    total_completes = sum(res.completes for res in reservations) + total_first_courses + total_second_courses
+
+    reservations_data = {
+        'total_first_courses': total_first_courses,
+        'total_second_courses': total_second_courses,
+        'total_completes': total_completes,
+        'reservations': [
+            {   'name': res.name,
+                'first_courses': res.first_courses,
+                'second_courses': res.second_courses,
+                'completes': res.completes,
+                'table_id': res.table_id,
+                'color': res.color,
+                'element_size': res.element_size,
+                'paid': res.paid
+            }
+            for res in reservations
+        ]
+    }
+    with open(filename, 'w') as f:
+        json.dump(reservations_data, f, indent=4)
+
 
 def cancel(dialog):
     dialog.destroy()
@@ -217,7 +250,14 @@ def add_reservation_dialog():
 
                 number_of_people = first + second + complete 
                 if name and number_of_people > 0:
-                    add_reservation(Reservation(name, first, second, complete, colors[0], element_size))
+                    add_reservation(Reservation(
+                        name=name, 
+                        first_courses=first, 
+                        second_courses=second, 
+                        completes=complete, 
+                        color=colors[0], 
+                        element_size=element_size))
+                    
                     dialog.destroy()
                 else:
                     tk.messagebox.showerror("Errore", "Inserisci un nome valido e un numero di persone maggiore di 0.")
@@ -227,7 +267,39 @@ def add_reservation_dialog():
     tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=4, column=0, columnspan=2, sticky="w")
     tk.Button(dialog, text="Aggiungi", command=submit, font=large_font).grid(row=4, column=1, columnspan=2, sticky="e")
     focus_and_center_dialog(dialog)
-								 
+
+# Funzione per aggiornare la lista delle prenotazioni
+def update_reservation_list():
+    for widget in reservation_frame.winfo_children():
+        widget.destroy()
+    
+    for res in reservations:
+        res_frame = tk.Frame(reservation_frame)
+        res_frame.pack(fill=tk.X, pady=2)
+
+        color_canvas = tk.Canvas(res_frame, width=20, height=20)
+        color_canvas.create_rectangle(0, 0, 20, 20, fill=res.color)
+        color_canvas.grid(row=0, column=0, padx=5)
+
+        res_label = tk.Label(res_frame, text=res.name)
+        res_label.grid(row=0, column=1, padx=5)
+
+        first_label = tk.Label(res_frame, text=f"Primi: {res.first_courses}")
+        first_label.grid(row=0, column=2, padx=5)
+
+        second_label = tk.Label(res_frame, text=f"Secondi: {res.second_courses}")
+        second_label.grid(row=0, column=3, padx=5)
+
+        complete_label = tk.Label(res_frame, text=f"Completi: {res.completes}")
+        complete_label.grid(row=0, column=4, padx=5)
+
+        paid_var = tk.BooleanVar(value=res.paid)
+        paid_checkbutton = tk.Checkbutton(res_frame, text="Pagato", variable=paid_var)
+        paid_checkbutton.grid(row=0, column=5, padx=5)
+
+    save_reservations()
+
+
 # Funzione per aggiornare lo stato del pulsante di rimozione
 def update_hmi():
     if reservations:
@@ -240,20 +312,18 @@ def update_hmi():
     else:
         add_reservation_button.config(state=tk.DISABLED)
 
-    # Funzione per aggiornare la Listbox delle prenotazioni
-    for widget in reservation_frame.winfo_children():
-        widget.destroy()
-    
-    for res in reservations:
-        res_frame = tk.Frame(reservation_frame)
-        res_frame.pack(fill=tk.X, pady=2)
+    update_reservation_list()
 
-        res_label = tk.Label(res_frame, text=f"{res.name} - {res.number_of_people}")
-        res_label.pack(side=tk.LEFT)
-
-        paid_var = tk.BooleanVar()
-        paid_checkbutton = tk.Checkbutton(res_frame, text="Pagato", variable=paid_var)
-        paid_checkbutton.pack(side=tk.RIGHT)
+# Funzione per caricare le prenotazioni dal file JSON
+def load_reservations():
+    today = datetime.today().strftime('%Y-%m-%d')
+    filename = f'history/reservations_{today}.json'
+    if os.path.exists(filename):
+        with open(filename, 'r') as f:
+            data = json.load(f)
+            reservations_list = data.get('reservations', [])
+            return [Reservation(**res) for res in reservations_list]
+    return []
 
 def init():
     """
@@ -268,8 +338,10 @@ def init():
         
         # Trasforma la lista di dizionari in una lista di oggetti Table
         tables = [
-            Table(**t) for t in tables_dict
+            Table(**t, element_size=element_size) for t in tables_dict
         ]
+        global reservations
+        reservations = load_reservations()
 
         return True
 
@@ -281,10 +353,11 @@ reservations = []
 tables = None
 colors = [
     "red", "blue", "green", "purple", "orange", "pink", "yellow", "cyan", "magenta", "lime",
-    "indigo", "violet", "gold", "silver", "teal", "navy", "coral", "salmon", "khaki", "plum", "azure", "ivory", "lavender"
+    "indigo", "violet", "gold", "silver", "teal", "navy", "coral", "salmon", "khaki", "plum", 
+    "azure", "ivory", "lavender", "maroon", "olive", "orchid", "sienna", "tan", "thistle", "wheat"
 ] 
 
-# Dimensione di una sedia visualizzata. da sostituire con "unità minima del quadrato" e cambiare il json di configurazione
+# Dimensione di una unità minima del quadrato
 element_size = 20 
 vertical_elements = 40
 horizontal_elements = 50

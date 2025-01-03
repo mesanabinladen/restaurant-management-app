@@ -1,13 +1,13 @@
 class Table:
-    def __init__(self, id, room, occupied, chairs, x, y, width, height):
+    def __init__(self, id, room, occupied, chairs, x, y, width, height, element_size=20):
         self.id = id
         self.room = room
         self.occupied = occupied
         self.chairs = chairs
-        self.x = x
-        self.y = y
-        self.width = width
-        self.height = height
+        self.x = x * element_size
+        self.y = y *element_size
+        self.width = width *element_size
+        self.height = height *element_size
         self.available = True
         self.vertical = self.height > self.width
 

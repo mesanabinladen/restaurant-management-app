@@ -1,16 +1,15 @@
-import sys
-import os
 
 class Reservation:
-    def __init__(self, name, first_courses, second_courses, completes, color="White", element_size=20):
+    def __init__(self, name, first_courses, second_courses, completes, color="White", element_size=20, table_id=None, paid=False):  
         self.name = name
         self.first_courses = first_courses
         self.second_courses = second_courses
         self.completes = completes
 
-        self.table_id = None  # default init 
+        self.table_id = table_id
         self.color = color 
         self.element_size = element_size
+        self.paid = paid
 
     def add_to_table(self, table):
         self.table_id = table.id

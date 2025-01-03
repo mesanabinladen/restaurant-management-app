@@ -1,0 +1,27 @@
+{
+    "total_first_courses": 12,
+    "total_second_courses": 6,
+    "total_completes": 18,
+    "reservations": [
+        {
+            "name": "s",
+            "first_courses": 12,
+            "second_courses": 2,
+            "completes": 0,
+            "table_id": 4,
+            "color": "red",
+            "element_size": 20,
+            "paid": false
+        },
+        {
+            "name": "ee",
+            "first_courses": 0,
+            "second_courses": 4,
+            "completes": 0,
+            "table_id": 5,
+            "color": "blue",
+            "element_size": 20,
+            "paid": false
+        }
+    ]
+}
