@@ -5,6 +5,9 @@ from tkinter import simpledialog
 from Classes.reservation import Reservation
 from Classes.table import Table
 
+def cancel(dialog):
+    dialog.destroy()
+
 def focus_and_center_dialog(dialog):
     # Imposta la finestra di dialogo in modo che blocchi le interazioni con il resto dell'interfaccia
     dialog.grab_set()
@@ -88,6 +91,7 @@ def add_reservation(new_reservation):
             seated = True
 
     if seated:
+        colors.remove(new_reservation.color)
         reservations.append(new_reservation) 
         draw_tables()
     else:
@@ -103,11 +107,9 @@ def modify_table_availability(table):
         table.available = not table.available 
         draw_tables()
         dialog.destroy()
-    def no():
-        dialog.destroy()
 
-    tk.Button(dialog, text="No", command=no, font=large_font).grid(row=2, column=0, columnspan=2)
-    tk.Button(dialog, text="Ok", command=ok, font=large_font).grid(row=2, column=1, columnspan=2)
+    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=2, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="Ok", command=ok, font=large_font).grid(row=2, column=1, columnspan=2, sticky="e")
     
     focus_and_center_dialog(dialog)
 
@@ -138,22 +140,9 @@ def draw_tables():
 									  
         matching_reservations = [res for res in reservations if res.table_id == table.id]
 							
-        chair = 0
-        for res in matching_reservations:
-            for _ in range(res.number_of_people):
-                
-                if table.vertical:
-                    people_per_row = table.width // element_size
-                    offset_x = (chair % people_per_row) * element_size 
-                    offset_y = (element_size / 2) + (chair // people_per_row) * element_size * 2
-                
-                else:
-                    people_per_row = table.height // element_size
-                    offset_x = (element_size / 2) + (chair // people_per_row) * element_size * 2
-                    offset_y = (chair % people_per_row) * element_size
-
-                canvas.create_rectangle(table.x + offset_x, table.y + offset_y, table.x + offset_x + element_size, table.y + offset_y + element_size, fill=colors[reservations.index(res)])
-                chair += 1  
+        chair_number = 0
+        for res in matching_reservations:            
+            chair_number = res.draw_on_table(canvas, table, chair_number)
 
 def remove_reservation_dialog():
     dialog = tk.Toplevel(root)
@@ -185,9 +174,15 @@ def remove_reservation_dialog():
         else:
             tk.messagebox.showerror("Errore", "Seleziona una prenotazione valida.")
 
-    tk.Button(dialog, text="Rimuovi", command=submit, font=large_font).grid(row=1, column=0, columnspan=2)
+    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=1, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="Rimuovi", command=submit, font=large_font).grid(row=1, column=1, columnspan=2, sticky="e")
     focus_and_center_dialog(dialog)
 
+def validate_natural_number(P):
+    if P.isdigit() or P == "":
+        return True
+    else:
+        return False
 
 def add_reservation_dialog():
     dialog = tk.Toplevel(root)
@@ -197,23 +192,40 @@ def add_reservation_dialog():
     name_entry = tk.Entry(dialog, font=large_font)
     name_entry.grid(row=0, column=1)
 
-    tk.Label(dialog, text="Numero di persone:", font=large_font).grid(row=1, column=0)
-    people_entry = tk.Entry(dialog, font=large_font)
-    people_entry.grid(row=1, column=1)
+    tk.Label(dialog, text="Solo primo:", font=large_font).grid(row=1, column=0)
+    first_courses = tk.Entry(dialog, font=large_font,validate="key", validatecommand=vcmd)
+    first_courses.grid(row=1, column=1)
+
+    tk.Label(dialog, text="Solo secondo:", font=large_font).grid(row=2, column=0)
+    second_courses = tk.Entry(dialog, font=large_font, validate="key", validatecommand=vcmd)
+    second_courses.grid(row=2, column=1)
+        
+    tk.Label(dialog, text="Completi:", font=large_font).grid(row=3, column=0)
+    complete_courses = tk.Entry(dialog, font=large_font)
+    complete_courses.grid(row=3, column=1)
 
     def submit():
         name = name_entry.get()
-        try:
-            number_of_people = int(people_entry.get())
-            if name and number_of_people > 0:
-                add_reservation(Reservation(name, number_of_people))
-                dialog.destroy()
-            else:
-                tk.messagebox.showerror("Errore", "Inserisci un nome valido e un numero di persone maggiore di 0.")
-        except ValueError:
-            tk.messagebox.showerror("Errore", "Inserisci un numero valido di persone.")
+        if any(res.name == name for res in reservations):
+            tk.messagebox.showerror("Errore", "Il nome della prenotazione deve essere univoco.")
+        else:
+            try:
 
-    tk.Button(dialog, text="Aggiungi", command=submit, font=large_font).grid(row=2, column=0, columnspan=2)
+                first = int(first_courses.get()) if first_courses.get() else 0
+                second = int(second_courses.get()) if second_courses.get() else 0
+                complete = int(complete_courses.get()) if complete_courses.get() else 0
+
+                number_of_people = first + second + complete 
+                if name and number_of_people > 0:
+                    add_reservation(Reservation(name, first, second, complete, colors[0], element_size))
+                    dialog.destroy()
+                else:
+                    tk.messagebox.showerror("Errore", "Inserisci un nome valido e un numero di persone maggiore di 0.")
+            except ValueError:
+                tk.messagebox.showerror("Errore", "Inserisci un numero valido di persone.")
+
+    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=4, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="Aggiungi", command=submit, font=large_font).grid(row=4, column=1, columnspan=2, sticky="e")
     focus_and_center_dialog(dialog)
 								 
 # Funzione per aggiornare lo stato del pulsante di rimozione
@@ -222,6 +234,11 @@ def update_hmi():
         delete_reservation_button.config(state=tk.NORMAL)
     else:
         delete_reservation_button.config(state=tk.DISABLED)
+
+    if len(colors) > 0:
+        add_reservation_button.config(state=tk.NORMAL)
+    else:
+        add_reservation_button.config(state=tk.DISABLED)
 
     # Funzione per aggiornare la Listbox delle prenotazioni
     for widget in reservation_frame.winfo_children():
@@ -264,8 +281,8 @@ reservations = []
 tables = None
 colors = [
     "red", "blue", "green", "purple", "orange", "pink", "yellow", "cyan", "magenta", "lime",
-    "indigo", "violet", "gold", "silver", "teal", "navy", "coral", "salmon", "khaki", "plum", "brown"
-] # l'ultimo è il colore dei tavoli vuoti
+    "indigo", "violet", "gold", "silver", "teal", "navy", "coral", "salmon", "khaki", "plum", "azure", "ivory", "lavender"
+] 
 
 # Dimensione di una sedia visualizzata. da sostituire con "unità minima del quadrato" e cambiare il json di configurazione
 element_size = 20 
@@ -278,6 +295,9 @@ large_font = ("Helvetica", 24)
 # Creazione della finestra Tkinter
 root = tk.Tk()
 root.title("Santuario di Conche - Mappa dei tavoli e delle prenotazioni")
+
+# Funzione per validare l'input dell'utente
+vcmd = (root.register(validate_natural_number), '%P')
 
 # Creazione del frame per i pulsanti
 button_frame = tk.Frame(root)
@@ -303,16 +323,6 @@ canvas.bind("<Button-1>", on_canvas_click)
 if __name__ == "__main__":
 
     if init():
-
-        # TODO: This is just a test. Remove it when the GUI is implemented
-        # reservations.append(Reservation("pippo", 4))  
-        # reservations.append(Reservation("pluto", 2))
-        # reservations.append(Reservation("paperino", 6))
-        # reservations.append(Reservation("banana", 12))
-        # reservations.append(Reservation("cacca", 15))
-        # reservations.append(Reservation("topolino", 3))
-
-        # chairs_assignement()
         draw_tables()
 
         root.mainloop()
