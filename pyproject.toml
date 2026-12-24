@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "restaurant-tables"
+version = "1.0.0"
+description = "Pianificazione headless dei tavoli e interfaccia locale Tkinter"
+requires-python = ">=3.9"
+
+[tool.setuptools]
+packages = ["restaurant_tables", "restaurant_tables.Classes"]
+
+[tool.setuptools.package-dir]
+restaurant_tables = "."
+"restaurant_tables.Classes" = "Classes"
+
+[tool.setuptools.package-data]
+restaurant_tables = ["tables.json"]
