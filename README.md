@@ -56,10 +56,11 @@ di 50.000 stati, configurabile con `max_states`. Se il limite viene raggiunto
 viene restituito il miglior piano trovato con `optimal=False`.
 
 Per cambiare piantina passa `tables=lista_di_dizionari`. La capienza proviene
-da `chairs`; l’eventuale `occupied` in ingresso viene ignorato. Le prenotazioni
-fornite devono appartenere allo stesso servizio e includere tutti i gruppi
-da considerare. `unavailable` contiene gli ID dei tavoli chiusi. È supportato
-anche il campo `available=False` nella piantina.
+da `chairs`; l’occupazione viene calcolata dai coperti assegnati, non dalla
+configurazione dei tavoli. Le prenotazioni fornite devono appartenere allo
+stesso servizio e includere tutti i gruppi da considerare. `unavailable`
+contiene gli ID dei tavoli chiusi. È supportato anche il campo
+`available=False` nella piantina.
 
 ## Avvio locale
 
