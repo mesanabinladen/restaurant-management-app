@@ -9,7 +9,7 @@ else:
     from Classes.reservation import Reservation
     from Classes.table import Table
 
-# Funzione per salvare lo stato delle prenotazioni in un file JSON
+# Save reservation state to a JSON file.
 def save_reservations():
     if not os.path.exists('history'):
         os.makedirs('history')
@@ -92,8 +92,8 @@ def chairs_assignement():
                 assigned = True
                 break
         if not assigned:
-            print(f"Non è possibile soddisfare la prenotazione {res['nome']} senza spezzare il gruppo. \
-                  NB questa funzione è da rivedere. Se si entra qui, bisognerà ricorsivamente riorganizzare i tables")
+            print(f"Cannot seat reservation {res.name} without splitting the group. \
+                  This function needs review. If this happens, tables must be reorganized recursively.")
     
 def add_reservation(new_reservation):
     """
@@ -132,25 +132,26 @@ def add_reservation(new_reservation):
         reservations.append(new_reservation) 
         draw_tables()
     else:
-        tk.messagebox.showerror("Errore", f"Non è possibile soddisfare la prenotazione {new_reservation.name} senza spezzare il gruppo.")
+        tk.messagebox.showerror("Error", f"Cannot seat reservation {new_reservation.name} without splitting the group.")
 
 def modify_table_availability(table):
     dialog = tk.Toplevel(root)
-    dialog.title("Rimuovi tavolo" if table.available else "Riaggiungi tavolo")
+    dialog.title("Remove Table" if table.available else "Restore Table")
 
-    tk.Label(dialog, text=f"Sei sicuro di voler {'rimuovere' if table.available else 'riaggiungere'} il tavolo {table.id}?", font=large_font).grid(row=0, column=0, columnspan=2)
+    action = "remove" if table.available else "restore"
+    tk.Label(dialog, text=f"Are you sure you want to {action} table {table.id}?", font=large_font).grid(row=0, column=0, columnspan=2)
 
     def ok():
         table.available = not table.available 
         draw_tables()
         dialog.destroy()
 
-    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=2, column=0, columnspan=2, sticky="w")
-    tk.Button(dialog, text="Ok", command=ok, font=large_font).grid(row=2, column=1, columnspan=2, sticky="e")
+    tk.Button(dialog, text="Cancel", command=lambda: cancel(dialog), font=large_font).grid(row=2, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="OK", command=ok, font=large_font).grid(row=2, column=1, columnspan=2, sticky="e")
     
     focus_and_center_dialog(dialog)
 
-# Funzione per gestire il clic sul canvas
+# Handle canvas clicks.
 def on_canvas_click(event):
     for table in tables:
         x, y, w, h = table.x, table.y, table.width, table.height
@@ -158,7 +159,7 @@ def on_canvas_click(event):
             if table.occupied == 0:
                 modify_table_availability(table)    
             else:
-                tk.messagebox.showerror("Errore", "Il tavolo non può essere rimosso perché è occupato.")
+                tk.messagebox.showerror("Error", "The table cannot be removed because it is occupied.")
             break
 
 def draw_tables():
@@ -183,19 +184,19 @@ def draw_tables():
 
 def remove_reservation_dialog():
     dialog = tk.Toplevel(root)
-    dialog.title("Rimuovi Prenotazione")
+    dialog.title("Remove Reservation")
 
-    tk.Label(dialog, text="Seleziona Prenotazione:", font=large_font).grid(row=0, column=0)
+    tk.Label(dialog, text="Select Reservation:", font=large_font).grid(row=0, column=0)
 
-    # Ottieni i nomi delle prenotazioni attuali
+    # Get the names of the current reservations.
     reservation_names = [f"{res.name} - {res.number_of_people}" for res in reservations]
     selected_name = tk.StringVar(dialog)
     selected_name.set(reservation_names[0] if reservation_names else "")
 
-    # Crea il menu a tendina
+    # Create the dropdown menu.
     name_menu = tk.OptionMenu(dialog, selected_name, *reservation_names)
     name_menu.config(font=large_font)
-    # Cambia il font del menu a tendina associato
+    # Change the font of the associated dropdown menu.
     menu = name_menu.nametowidget(name_menu.menuname)
     menu.config(font=large_font)
     name_menu.grid(row=0, column=1)
@@ -203,16 +204,16 @@ def remove_reservation_dialog():
     def submit():
         name_with_people = selected_name.get()
         if name_with_people:
-            name = name_with_people.split(" - ")[0]  # Estrai solo il nome
+            name = name_with_people.split(" - ")[0]  # Extract the name only.
             global reservations
             reservations = [res for res in reservations if res.name != name]
             draw_tables()
             dialog.destroy()
         else:
-            tk.messagebox.showerror("Errore", "Seleziona una prenotazione valida.")
+            tk.messagebox.showerror("Error", "Select a valid reservation.")
 
-    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=1, column=0, columnspan=2, sticky="w")
-    tk.Button(dialog, text="Rimuovi", command=submit, font=large_font).grid(row=1, column=1, columnspan=2, sticky="e")
+    tk.Button(dialog, text="Cancel", command=lambda: cancel(dialog), font=large_font).grid(row=1, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="Remove", command=submit, font=large_font).grid(row=1, column=1, columnspan=2, sticky="e")
     focus_and_center_dialog(dialog)
 
 def validate_natural_number(P):
@@ -223,28 +224,28 @@ def validate_natural_number(P):
 
 def add_reservation_dialog():
     dialog = tk.Toplevel(root)
-    dialog.title("Aggiungi Prenotazione")
+    dialog.title("Add Reservation")
 
-    tk.Label(dialog, text="Nome:", font=large_font).grid(row=0, column=0)
+    tk.Label(dialog, text="Name:", font=large_font).grid(row=0, column=0)
     name_entry = tk.Entry(dialog, font=large_font)
     name_entry.grid(row=0, column=1)
 
-    tk.Label(dialog, text="Solo primo:", font=large_font).grid(row=1, column=0)
+    tk.Label(dialog, text="First Course:", font=large_font).grid(row=1, column=0)
     first_courses = tk.Entry(dialog, font=large_font,validate="key", validatecommand=vcmd)
     first_courses.grid(row=1, column=1)
 
-    tk.Label(dialog, text="Solo secondo:", font=large_font).grid(row=2, column=0)
+    tk.Label(dialog, text="Second Course:", font=large_font).grid(row=2, column=0)
     second_courses = tk.Entry(dialog, font=large_font, validate="key", validatecommand=vcmd)
     second_courses.grid(row=2, column=1)
         
-    tk.Label(dialog, text="Completi:", font=large_font).grid(row=3, column=0)
+    tk.Label(dialog, text="Complete Meals:", font=large_font).grid(row=3, column=0)
     complete_courses = tk.Entry(dialog, font=large_font)
     complete_courses.grid(row=3, column=1)
 
     def submit():
         name = name_entry.get()
         if any(res.name == name for res in reservations):
-            tk.messagebox.showerror("Errore", "Il nome della prenotazione deve essere univoco.")
+            tk.messagebox.showerror("Error", "The reservation name must be unique.")
         else:
             try:
 
@@ -264,15 +265,15 @@ def add_reservation_dialog():
                     
                     dialog.destroy()
                 else:
-                    tk.messagebox.showerror("Errore", "Inserisci un nome valido e un numero di persone maggiore di 0.")
+                    tk.messagebox.showerror("Error", "Enter a valid name and a number of people greater than 0.")
             except ValueError:
-                tk.messagebox.showerror("Errore", "Inserisci un numero valido di persone.")
+                tk.messagebox.showerror("Error", "Enter a valid number of people.")
 
-    tk.Button(dialog, text="Annulla", command=lambda: cancel(dialog), font=large_font).grid(row=4, column=0, columnspan=2, sticky="w")
-    tk.Button(dialog, text="Aggiungi", command=submit, font=large_font).grid(row=4, column=1, columnspan=2, sticky="e")
+    tk.Button(dialog, text="Cancel", command=lambda: cancel(dialog), font=large_font).grid(row=4, column=0, columnspan=2, sticky="w")
+    tk.Button(dialog, text="Add", command=submit, font=large_font).grid(row=4, column=1, columnspan=2, sticky="e")
     focus_and_center_dialog(dialog)
 
-# Funzione per aggiornare la lista delle prenotazioni
+# Update the reservation list.
 def update_reservation_list():
     for widget in reservation_frame.winfo_children():
         widget.destroy()
@@ -288,23 +289,31 @@ def update_reservation_list():
         res_label = tk.Label(res_frame, text=res.name)
         res_label.grid(row=0, column=1, padx=5)
 
-        first_label = tk.Label(res_frame, text=f"Primi: {res.first_courses}")
+        first_label = tk.Label(res_frame, text=f"First: {res.first_courses}")
         first_label.grid(row=0, column=2, padx=5)
 
-        second_label = tk.Label(res_frame, text=f"Secondi: {res.second_courses}")
+        second_label = tk.Label(res_frame, text=f"Second: {res.second_courses}")
         second_label.grid(row=0, column=3, padx=5)
 
-        complete_label = tk.Label(res_frame, text=f"Completi: {res.completes}")
+        complete_label = tk.Label(res_frame, text=f"Complete: {res.completes}")
         complete_label.grid(row=0, column=4, padx=5)
 
         paid_var = tk.BooleanVar(value=res.paid)
-        paid_checkbutton = tk.Checkbutton(res_frame, text="Pagato", variable=paid_var)
+        paid_checkbutton = tk.Checkbutton(
+            res_frame,
+            text="Paid",
+            variable=paid_var,
+            command=lambda reservation=res, variable=paid_var: (
+                setattr(reservation, "paid", variable.get()),
+                save_reservations(),
+            ),
+        )
         paid_checkbutton.grid(row=0, column=5, padx=5)
 
     save_reservations()
 
 
-# Funzione per aggiornare lo stato del pulsante di rimozione
+# Update the state of the removal button.
 def update_hmi():
     if reservations:
         delete_reservation_button.config(state=tk.NORMAL)
@@ -318,7 +327,7 @@ def update_hmi():
 
     update_reservation_list()
 
-# Funzione per caricare le prenotazioni dal file JSON
+# Load reservations from the JSON file.
 def load_reservations():
     today = datetime.today().strftime('%Y-%m-%d')
     filename = f'history/reservations_{today}.json'
@@ -331,7 +340,7 @@ def load_reservations():
 
 def init():
     """
-    Initializes the tables and reservations from a JSON file.
+    Initialize tables and reservations from a JSON file.
     """
     global tables
     
@@ -340,7 +349,7 @@ def init():
         tables_dict = json.load(f)
         tables_dict.sort(key=lambda x: (x['room'] != 'bar', -x['chairs']))
         
-        # Trasforma la lista di dizionari in una lista di oggetti Table
+        # Transform the dictionary list into Table objects.
         tables = [
             Table(**{**t, "occupied": 0}, element_size=element_size) for t in tables_dict
         ]
@@ -352,7 +361,7 @@ def init():
     return False
 
 # start program
-# Inizializzazione delle variabili
+# Variable initialization
 reservations = []
 tables = None
 colors = [
@@ -361,42 +370,42 @@ colors = [
     "azure", "ivory", "lavender", "maroon", "olive", "orchid", "sienna", "tan", "thistle", "wheat"
 ] 
 
-# Dimensione di una unità minima del quadrato
+# Minimum square unit size
 element_size = 20 
 vertical_elements = 40
 horizontal_elements = 50
 
-# Definisci un font più grande
+# Define a larger font
 large_font = ("Helvetica", 24)
 
 def run():
     global root, vcmd, reservation_frame, canvas
     global add_reservation_button, delete_reservation_button
     import tkinter.messagebox
-    # Creazione della finestra Tkinter
+    # Create the Tkinter window.
     root = tk.Tk()
-    root.title("Santuario di Conche - Mappa dei tavoli e delle prenotazioni")
+    root.title("Santuario di Conche - Table and Reservation Map")
 
-    # Funzione per validare l'input dell'utente
+    # Validate user input.
     vcmd = (root.register(validate_natural_number), '%P')
 
-    # Creazione del frame per i pulsanti
+    # Create the button frame.
     button_frame = tk.Frame(root)
     button_frame.pack(side=tk.TOP, fill=tk.X)
 
-    # Aggiungi il pulsante per aprire la finestra di dialogo
-    add_reservation_button = tk.Button(button_frame, text="Aggiungi Prenotazione", command=add_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
+    # Add the button for opening the add-reservation dialog.
+    add_reservation_button = tk.Button(button_frame, text="Add Reservation", command=add_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
     add_reservation_button.pack(side=tk.LEFT)
 
-    # Aggiungi il pulsante per aprire la finestra di dialogo
-    delete_reservation_button = tk.Button(button_frame, text="Rimuovi Prenotazione", command=remove_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
+    # Add the button for opening the remove-reservation dialog.
+    delete_reservation_button = tk.Button(button_frame, text="Remove Reservation", command=remove_reservation_dialog, width=10, height=2, wraplength=200, font=large_font)
     delete_reservation_button.pack(side=tk.LEFT)
 
-    # Creazione del frame per la lista delle prenotazioni
+    # Create the reservation list frame.
     reservation_frame = tk.Frame(root)
     reservation_frame.pack(side=tk.LEFT, fill=tk.Y)
 
-    # Creazione del canvas
+    # Create the canvas.
     canvas = tk.Canvas(root, width=horizontal_elements * element_size, height=vertical_elements * element_size)
     canvas.pack()
     canvas.bind("<Button-1>", on_canvas_click)

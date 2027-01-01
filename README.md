@@ -1,72 +1,76 @@
-# Gestione tavoli
+# Table Management
 
-## Struttura e installazione
+This repository is designed primarily for headless use through the Python API or
+CLI. The Tkinter interface is extremely basic and exists only as a local testing
+aid; it is not intended as a complete or production-ready user interface.
 
-La cartella `restaurant-management-app` è il progetto completo. `__init__.py`
-espone `plan_tables` e `load_tables` per l’importazione dal server.
-Puoi copiare la cartella accanto a `server.py`, oppure installarla
-nell’ambiente Python del server con
+## Structure and Installation
+
+The `restaurant-management-app` folder is the complete project. `__init__.py`
+exports `plan_tables` and `load_tables` for server integration.
+You can copy the folder next to `server.py`, or install it in the
+server's Python environment with
 
 ```sh
-python3 -m pip install -e /percorso/restaurant-management-app
+python3 -m pip install -e /path/restaurant-management-app
 ```
 
-Per l’avvio locale puoi entrare nella cartella ed eseguire `python3 main.py`.
-Non sono richieste librerie esterne per il pianificatore. La GUI richiede
-Tkinter disponibile nell’installazione Python.
+For local startup, enter the folder and run `python3 main.py`.
+No external libraries are required by the planner. The GUI requires
+Tkinter to be available in the Python installation.
 
-## Integrazione con applicazione esterna
+## Integration with an External Application
 
-Copia la cartella come sottopacchetto della tua applicazione. Il nome Python
-della cartella deve essere un identificatore valido, per esempio
+Copy the folder as a subpackage of your application. The Python folder
+name must be a valid identifier, for example
 `restaurant-management-app`.
 
 ```python
 from restaurant-management-app import plan_tables
 
-prenotazioni = [
+reservations = [
     {"id": "p101", "number_of_people": 6, "table_id": 4},
     {"id": "p102", "number_of_people": 8},
 ]
-piano = plan_tables(prenotazioni, unavailable=[7])
-# Restituisci piano come JSON dalla tua route.
+plan = plan_tables(reservations, unavailable=[7])
+# Return the plan as JSON from your route.
 ```
 
-Passa gli ID e le assegnazioni precedenti dal database a ogni chiamata.
-`table_id` è facoltativo e può essere null. Gli ID delle prenotazioni sono
-stringhe univoche, quelli dei tavoli interi positivi. Il pianificatore non
-modifica gli input e non salva nulla. Il server decide quando persistere
-`assignments` e gestisce eventuali richieste concorrenti.
+Pass IDs and previous assignments from the database on every call.
+`table_id` is optional and may be null. Reservation IDs are unique strings,
+and table IDs are positive integers. The planner does not modify the inputs
+and saves nothing. The server decides when to persist `assignments` and
+handles concurrent requests.
 
-La risposta contiene:
+The response contains:
 
-- `assignments` mappa ID prenotazione → ID tavolo oppure null.
-- `tables` piantina con coordinate originali, disponibilità, occupazione,
-  posti liberi e ID delle prenotazioni associate.
-- `unassigned` e `moved` elenchi di ID prenotazione. Un gruppo prima
-  assegnato e ora senza posto compare anche in `moved`.
-- `optimal` indica se la ricerca ha dimostrato l’ottimalità. `states` conta
-  gli stati esplorati.
+- `assignments` maps reservation ID to table ID or null.
+- `tables` contains the floor plan with original coordinates, availability,
+  occupancy, free chairs, and IDs of associated reservations.
+- `unassigned` and `moved` are lists of reservation IDs. A previously
+  assigned group that is now unassigned also appears in `moved`.
+- `optimal` indicates whether the search proved optimality. `states` counts
+  explored states.
 
-Ogni gruppo occupa un solo tavolo. Più gruppi possono condividere un tavolo
-entro la capienza. L’ordine degli obiettivi è minimizzare il numero di gruppi
-senza posto, poi le assegnazioni precedenti cambiate, poi la somma delle
-priorità dei tavoli. Valori inferiori di `room_priority` e `table_priority`
-indicano una preferenza maggiore; se assenti, il bar e i tavoli più capienti
-mantengono la precedenza predefinita. La ricerca ha un limite di 50.000 stati,
-configurabile con `max_states`. Se il limite viene raggiunto viene restituito
-il miglior piano trovato con `optimal=False`.
+Each group occupies only one table. Multiple groups may share a table within
+its capacity. The objective order is to minimize unseated groups, then
+changed previous assignments, then the sum of table preference ranks.
+Lower `room_priority` and `table_priority` values indicate greater
+preference; if absent, the bar and larger tables keep the default priority.
+The search is limited to 50,000 states, configurable with `max_states`.
+If the limit is reached, the best plan found is returned with
+`optimal=False`.
 
-Per cambiare piantina passa `tables=lista_di_dizionari`. La capienza proviene
-da `chairs`; l’occupazione viene calcolata dai coperti assegnati, non dalla
-configurazione dei tavoli. Le prenotazioni fornite devono appartenere allo
-stesso servizio e includere tutti i gruppi da considerare. `unavailable`
-contiene gli ID dei tavoli chiusi. È supportato anche il campo
-`available=False` nella piantina. Per ogni tavolo si possono inoltre passare
-`room_priority` e `table_priority`, interi non negativi usati per ordinare
-prima le sale e poi i tavoli al loro interno.
+To change the floor plan, pass `tables=list_of_dictionaries`. Capacity comes
+from `chairs`; occupancy is calculated from assigned guests, not from the
+table configuration. The supplied reservations must belong to the same
+service and include every group to consider. `unavailable` contains IDs of
+closed tables. The `available=False` floor-plan field is also supported.
+For each table, you can also pass `room_priority` and `table_priority`,
+non-negative integers used to order rooms first and tables within them
+second.
 
-## Avvio locale
+## Local Startup
 
 ```sh
 python3 main.py
@@ -75,8 +79,8 @@ python3 main.py --headless - < reservations.json
 python3 -m unittest test_planner
 ```
 
-Il file headless contiene una lista JSON di prenotazioni nel formato sopra.
-L’avvio senza opzioni apre la GUI Tkinter precedente, che conserva il proprio
-flusso locale e non usa il nuovo ottimizzatore. L’integrazione server deve
-chiamare `plan_tables`. Il percorso predefinito della piantina è relativo al
-modulo; per la CLI è disponibile anche `--tables`.
+The headless file contains a JSON list of reservations in the format above.
+Starting without options opens the existing Tkinter GUI, which keeps its
+local workflow and does not use the new optimizer. The server integration
+must call `plan_tables`. The default floor-plan path is relative to the
+module; `--tables` is also available to the CLI.

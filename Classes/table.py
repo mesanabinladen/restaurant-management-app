@@ -18,7 +18,7 @@ class Table:
         h = self.height
 
         canvas.create_rectangle(x, y, x + w, y + h, fill="brown" if self.available else "gray")
-        canvas.create_text(x, y, text=f"Tavolo {self.id}\nLiberi {self.free_chairs}", fill="black", anchor= "sw")
+        canvas.create_text(x, y, text=f"Table {self.id}\nFree {self.free_chairs}", fill="black", anchor="sw")
     @property
     def free_chairs(self):
         return self.chairs - self.occupied

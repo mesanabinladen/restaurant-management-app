@@ -31,7 +31,7 @@ def main():
         result = plan_tables(reservations, load_tables(args.tables), max_states=args.max_states)
         print(json.dumps(result, ensure_ascii=False))
     except (ValueError, OSError, TypeError) as exc:
-        parser.exit(2, f"Errore: {exc}\n")
+        parser.exit(2, f"Error: {exc}\n")
 
 
 if __name__ == "__main__":
