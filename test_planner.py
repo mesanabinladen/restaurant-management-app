@@ -32,6 +32,40 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(next(t for t in result["tables"] if t["id"] == 1)["occupied"], 6)
         self.assertFalse(next(t for t in result["tables"] if t["id"] == 2)["available"])
 
+    def test_room_and_table_priorities_override_default_order(self):
+        tables = [
+            {
+                "id": 1,
+                "room": "bar",
+                "chairs": 10,
+                "room_priority": 1,
+                "table_priority": 0,
+            },
+            {
+                "id": 2,
+                "room": "salone",
+                "chairs": 4,
+                "room_priority": 0,
+                "table_priority": 0,
+            },
+            {
+                "id": 3,
+                "room": "salone",
+                "chairs": 8,
+                "room_priority": 0,
+                "table_priority": 1,
+            },
+        ]
+        result = plan_tables([{"id": "a", "number_of_people": 3}], tables)
+        self.assertEqual(result["assignments"], {"a": 2})
+
+    def test_invalid_priorities(self):
+        with self.assertRaises(ValueError):
+            plan_tables(
+                [{"id": "a", "number_of_people": 2}],
+                [{"id": 1, "chairs": 4, "table_priority": -1}],
+            )
+
     def test_invalid_and_budget(self):
         with self.assertRaises(ValueError):
             plan_tables([{"id": "a", "number_of_people": 0}])

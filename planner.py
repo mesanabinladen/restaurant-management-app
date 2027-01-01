@@ -16,7 +16,9 @@ def plan_tables(reservations, tables=None, *, unavailable=(), max_states=50000):
     'number_of_people'. Optional 'table_id' is the previous assignment.
     Each group sits at one table. Tables may host multiple groups.
     Minimize unassigned groups, then changed previous assignments, then
-    the sum of table preference ranks (bar first, larger tables first).
+    the sum of table preference ranks. Lower 'room_priority' and
+    'table_priority' values are preferred; defaults keep bar and larger
+    tables first.
     Search is bounded by max_states; inspect 'optimal' before assuming
     the global optimum was proven.
     """
@@ -30,11 +32,23 @@ def plan_tables(reservations, tables=None, *, unavailable=(), max_states=50000):
     for t in tables:
         if not positive(t.get("id")) or t["id"] in table_ids or not positive(t.get("chairs")):
             raise ValueError("Tables require unique positive integer ids and positive chairs")
+        for field in ("room_priority", "table_priority"):
+            if field in t and (
+                type(t[field]) is not int or t[field] < 0
+            ):
+                raise ValueError(f"{field} must be a non-negative integer")
         table_ids.add(t["id"])
     blocked = set(unavailable)
     if not blocked <= table_ids:
         raise ValueError("Unknown unavailable table")
-    ordered = sorted(tables, key=lambda t: (t.get("room") != "bar", -t["chairs"], t["id"]))
+    ordered = sorted(
+        tables,
+        key=lambda t: (
+            t.get("room_priority", int(t.get("room") != "bar")),
+            t.get("table_priority", -t["chairs"]),
+            t["id"],
+        ),
+    )
     active = [t for t in ordered if t["id"] not in blocked and t.get("available", True)]
     index = {t["id"]: i for i, t in enumerate(active)}
     groups = []

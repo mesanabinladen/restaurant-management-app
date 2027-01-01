@@ -51,16 +51,20 @@ La risposta contiene:
 Ogni gruppo occupa un solo tavolo. Più gruppi possono condividere un tavolo
 entro la capienza. L’ordine degli obiettivi è minimizzare il numero di gruppi
 senza posto, poi le assegnazioni precedenti cambiate, poi la somma delle
-priorità dei tavoli (bar prima, capienza decrescente). La ricerca ha un limite
-di 50.000 stati, configurabile con `max_states`. Se il limite viene raggiunto
-viene restituito il miglior piano trovato con `optimal=False`.
+priorità dei tavoli. Valori inferiori di `room_priority` e `table_priority`
+indicano una preferenza maggiore; se assenti, il bar e i tavoli più capienti
+mantengono la precedenza predefinita. La ricerca ha un limite di 50.000 stati,
+configurabile con `max_states`. Se il limite viene raggiunto viene restituito
+il miglior piano trovato con `optimal=False`.
 
 Per cambiare piantina passa `tables=lista_di_dizionari`. La capienza proviene
 da `chairs`; l’occupazione viene calcolata dai coperti assegnati, non dalla
 configurazione dei tavoli. Le prenotazioni fornite devono appartenere allo
 stesso servizio e includere tutti i gruppi da considerare. `unavailable`
 contiene gli ID dei tavoli chiusi. È supportato anche il campo
-`available=False` nella piantina.
+`available=False` nella piantina. Per ogni tavolo si possono inoltre passare
+`room_priority` e `table_priority`, interi non negativi usati per ordinare
+prima le sale e poi i tavoli al loro interno.
 
 ## Avvio locale
 
